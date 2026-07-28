@@ -8,6 +8,7 @@ import { Alert, EmptyState, LoadingBlock, StatusBadge } from "../components/Stat
 
 const SERIES_STATUS_OPTIONS = ["ONGOING", "HIATUS", "CANCELLED", "COMPLETED"];
 const DASHBOARD_DELETABLE_STATUSES = ["REJECTED", "CANCELLED"];
+const EDITABLE_SERIES_STATUSES = new Set(["ONGOING", "HIATUS"]);
 
 function editableSeriesStatusOptions(currentStatus) {
   const status = String(currentStatus || "").trim().toUpperCase();
@@ -559,7 +560,7 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
   const rejected = status === "REJECTED";
   const cancelled = status === "CANCELLED";
   const approved = status === "APPROVED";
-  const alreadyPublished = ["ONGOING", "COMPLETED"].includes(status);
+  const publicationStarted = ["ONGOING", "HIATUS", "CANCELLED", "COMPLETED"].includes(status);
   const scheduledAt = series.publicationScheduledAt || series.publication_scheduled_at || "";
   const [countdownNow, setCountdownNow] = useState(Date.now());
 
@@ -580,16 +581,18 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
         </div>
       </button>
       <div className="dashboard-series-workflow-actions">
-        <button
-          type="button"
-          className={approved ? "btn btn-small btn-primary dashboard-publish-series-btn" : "btn btn-small dashboard-publish-series-btn"}
-          data-testid={`publish-series-${series.id}`}
-          disabled={busy || !approved}
-          onClick={() => onPublish?.(series)}
-          title={approved ? "Publish this approved manga series" : "Publish is available only after final Admin approval"}
-        >
-          {busy ? "Working…" : alreadyPublished ? "Published" : scheduledAt ? "Manage Publish" : "Publish"}
-        </button>
+        {!cancelled ? (
+          <button
+            type="button"
+            className={approved ? "btn btn-small btn-primary dashboard-publish-series-btn" : "btn btn-small dashboard-publish-series-btn"}
+            data-testid={`publish-series-${series.id}`}
+            disabled={busy || !approved}
+            onClick={() => onPublish?.(series)}
+            title={approved ? "Publish this approved manga series" : "Publish is available only after final Admin approval"}
+          >
+            {busy ? "Working…" : status === "HIATUS" ? "Publication Paused" : publicationStarted ? "Published" : scheduledAt ? "Manage Publish" : "Publish"}
+          </button>
+        ) : null}
         {rejected || cancelled ? (
           <button
             type="button"
@@ -601,17 +604,7 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
             {busy ? "Deleting…" : "Delete Series"}
           </button>
         ) : null}
-        {status === "ONGOING" ? (
-          <button
-            type="button"
-            className="btn btn-small btn-primary dashboard-edit-status-btn"
-            data-testid={`edit-series-status-${series.id}`}
-            disabled={busy}
-            onClick={() => onEditStatus?.(series)}
-          >
-            {busy ? "Saving…" : "Edit Status"}
-          </button>
-        ) : status === "HIATUS" ? (
+        {EDITABLE_SERIES_STATUSES.has(status) ? (
           <button
             type="button"
             className="btn btn-small btn-primary dashboard-edit-status-btn"

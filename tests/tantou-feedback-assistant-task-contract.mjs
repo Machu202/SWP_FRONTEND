@@ -5,8 +5,8 @@ const read = (path) => fs.readFileSync(path, "utf8");
 const canvas = read("src/pages/CanvasWorkspacePage.jsx");
 const review = read("src/pages/MangakaAssistantReviewPage.jsx");
 const client = read("src/api/client.js");
-const controller = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/TantouFeedbackController.java");
-const service = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/TantouFeedbackServiceImpl.java");
+const controller = read("../backend/src/main/java/com/mangastudio/backend/controller/TantouFeedbackController.java");
+const service = read("../backend/src/main/java/com/mangastudio/backend/service/impl/TantouFeedbackServiceImpl.java");
 
 assert.match(review, /Create Assistant task in Canvas/,
   "Mangaka Tantou review must expose the Canvas task action");

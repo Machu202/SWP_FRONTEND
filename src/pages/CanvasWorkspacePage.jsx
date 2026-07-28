@@ -176,6 +176,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   const seriesContentLocked = ["COMPLETED", "CANCELLED"].includes(selectedSeriesStatus);
   const canModifySeries = canEdit && !seriesContentLocked;
   const canReviewSeries = isTantou && !seriesContentLocked;
+  const canCommentOnCanvas = (canEdit || isTantou) && !seriesContentLocked;
   const canDraw = canModifySeries || canReviewSeries;
   const selectedChapter = useMemo(() => chapters.find((chapter) => String(chapter.id) === String(selectedChapterId)), [chapters, selectedChapterId]);
   const selectedPage = useMemo(() => pages.find((page) => String(page.id) === String(selectedPageId)), [pages, selectedPageId]);
@@ -786,7 +787,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   async function addContextComment(event) {
     event.preventDefault();
     const box = contextMenu?.box;
-    if (!box?.id || !contextComment.trim()) return;
+    if (!box?.id || !contextComment.trim() || !canCommentOnCanvas) return;
     try {
       const saved = await api.hitboxComments.create(box.id, contextComment.trim());
       setContextComments((old) => [saved, ...old]);
@@ -1214,8 +1215,8 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
         <form className="hitbox-context-menu" style={{ left: contextMenu.x, top: contextMenu.y }} onSubmit={addContextComment} onContextMenu={(event) => event.preventDefault()}>
           <div className="card-header"><strong>Hitbox comments</strong><button type="button" className="btn-icon-only" onClick={() => setContextMenu(null)}>×</button></div>
           {contextLoading ? <small>Loading comments...</small> : contextComments.length ? <div className="context-comment-list">{contextComments.map((item) => <p key={item.id || item.content}><strong>{item.userName || item.username || "User"}</strong>{item.content || item.message}</p>)}</div> : <small>No comments yet.</small>}
-          <textarea rows="3" value={contextComment} onChange={(event) => setContextComment(event.target.value)} placeholder="Add a comment..." />
-          <button className="btn btn-small btn-primary" disabled={!contextComment.trim()}>Add comment</button>
+          <textarea rows="3" value={contextComment} onChange={(event) => setContextComment(event.target.value)} placeholder="Add a comment..." disabled={!canCommentOnCanvas} />
+          <button className="btn btn-small btn-primary" disabled={!canCommentOnCanvas || !contextComment.trim()}>Add comment</button>
         </form>
       )}
     </section>

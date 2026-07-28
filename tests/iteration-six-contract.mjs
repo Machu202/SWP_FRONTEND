@@ -11,11 +11,11 @@ const seriesPage = read("src/pages/SeriesPage.jsx");
 const boardHistoryPage = read("src/pages/EditorialBoardVoteHistoryPage.jsx");
 const adminReview = read("src/pages/AdminReviewPage.jsx");
 const boardReview = read("src/pages/EditorialBoardReviewPage.jsx");
-const voteController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/BoardVoteController.java");
-const voteService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/BoardVoteServiceImpl.java");
-const voteHistoryEntity = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/entity/BoardVoteHistory.java");
-const seriesRepository = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/MangaSeriesRepository.java");
-const seriesService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java");
+const voteController = read("../backend/src/main/java/com/mangastudio/backend/controller/BoardVoteController.java");
+const voteService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/BoardVoteServiceImpl.java");
+const voteHistoryEntity = read("../backend/src/main/java/com/mangastudio/backend/entity/BoardVoteHistory.java");
+const seriesRepository = read("../backend/src/main/java/com/mangastudio/backend/repository/MangaSeriesRepository.java");
+const seriesService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java");
 
 assert.match(login, /<span>Manga Creation Workflow<\/span>[\s\S]*login-title-ampersand[\s\S]*<span>Publishing Management System<\/span>/);
 assert.match(css, /\.login-system-title[\s\S]*display: grid[\s\S]*justify-items: center[\s\S]*text-align: center/);

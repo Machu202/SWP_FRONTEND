@@ -11,21 +11,21 @@ const login = read("src/pages/LoginPage.jsx");
 const auth = read("src/context/AuthContext.jsx");
 const client = read("src/api/client.js");
 const css = read("src/styles.css");
-const pageVersionController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/PageVersionController.java");
-const taskService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/TaskServiceImpl.java");
-const taskController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/TaskController.java");
-const taskRepository = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/TaskRepository.java");
-const authController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/AuthController.java");
-const authFilter = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/security/AuthTokenFilter.java");
-const userEntity = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/entity/User.java");
+const pageVersionController = read("../backend/src/main/java/com/mangastudio/backend/controller/PageVersionController.java");
+const taskService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/TaskServiceImpl.java");
+const taskController = read("../backend/src/main/java/com/mangastudio/backend/controller/TaskController.java");
+const taskRepository = read("../backend/src/main/java/com/mangastudio/backend/repository/TaskRepository.java");
+const authController = read("../backend/src/main/java/com/mangastudio/backend/controller/AuthController.java");
+const authFilter = read("../backend/src/main/java/com/mangastudio/backend/security/AuthTokenFilter.java");
+const userEntity = read("../backend/src/main/java/com/mangastudio/backend/entity/User.java");
 const mangakaReview = read("src/pages/MangakaAssistantReviewPage.jsx");
 const chaptersPages = read("src/pages/ChaptersPagesPage.jsx");
 const manuscripts = read("src/pages/ManuscriptsPage.jsx");
 const schedule = read("src/pages/SchedulePage.jsx");
 const tantouReview = read("src/pages/TantouReviewPage.jsx");
 const rememberedCredentials = read("src/utils/rememberedCredentials.js");
-const feedbackController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/TantouFeedbackController.java");
-const feedbackService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/TantouFeedbackServiceImpl.java");
+const feedbackController = read("../backend/src/main/java/com/mangastudio/backend/controller/TantouFeedbackController.java");
+const feedbackService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/TantouFeedbackServiceImpl.java");
 const coordinateOverlay = read("src/components/CoordinateImageOverlay.jsx");
 const main = read("src/main.jsx");
 const workspaceSelectionContext = read("src/context/WorkspaceSelectionContext.jsx");
@@ -199,10 +199,10 @@ assert.match(seriesPage, /api\.series\.assigned\(\)/);
 assert.doesNotMatch(layout, /placeholder="Search\.\.\."/);
 
 // User-facing series numbers are dense and separate from real database IDs.
-const seriesDto = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/dto/response/MangaSeriesResponse.java");
-const seriesRepo = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/MangaSeriesRepository.java");
-const seriesService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java");
-const seriesController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/MangaSeriesController.java");
+const seriesDto = read("../backend/src/main/java/com/mangastudio/backend/dto/response/MangaSeriesResponse.java");
+const seriesRepo = read("../backend/src/main/java/com/mangastudio/backend/repository/MangaSeriesRepository.java");
+const seriesService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java");
+const seriesController = read("../backend/src/main/java/com/mangastudio/backend/controller/MangaSeriesController.java");
 assert.match(seriesDto, /displayNumber/);
 assert.match(seriesRepo, /countByIdLessThanEqual/);
 assert.match(seriesService, /displayNumber\(series\.getId\(\) != null \? mangaSeriesRepository\.countByIdLessThanEqual/);
@@ -270,11 +270,11 @@ assert.doesNotMatch(adminReview, /<strong>\{tantouId \|\| "Keep current \/ unass
 
 
 // Issues 43-46: required submission image, workflow notifications, and version-safe Canvas promotion.
-const notificationService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/NotificationServiceImpl.java");
-const notificationEntity = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/entity/Notification.java");
-const hitboxEntity = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/entity/Hitbox.java");
-const workspaceService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/WorkspaceServiceImpl.java");
-const pageVersionRepository = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/PageVersionRepository.java");
+const notificationService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/NotificationServiceImpl.java");
+const notificationEntity = read("../backend/src/main/java/com/mangastudio/backend/entity/Notification.java");
+const hitboxEntity = read("../backend/src/main/java/com/mangastudio/backend/entity/Hitbox.java");
+const workspaceService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/WorkspaceServiceImpl.java");
+const pageVersionRepository = read("../backend/src/main/java/com/mangastudio/backend/repository/PageVersionRepository.java");
 
 // Assistant cannot submit an empty/non-image file, and Mangaka cannot advance DOING -> REVIEWING without submitted work.
 assert.match(tasks, /Choose a finished image first/);

@@ -8,7 +8,7 @@ const layout = read("src/components/Layout.jsx");
 const app = read("src/App.jsx");
 const canvas = read("src/pages/CanvasWorkspacePage.jsx");
 const mangakaReview = read("src/pages/MangakaAssistantReviewPage.jsx");
-const feedbackService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/TantouFeedbackServiceImpl.java");
+const feedbackService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/TantouFeedbackServiceImpl.java");
 
 assert.match(index, /<title>Manga System<\/title>/, "Every route must use the Manga System browser-tab title");
 assert.doesNotMatch(index, /MangaSystem React/, "The old browser-tab title must be removed");

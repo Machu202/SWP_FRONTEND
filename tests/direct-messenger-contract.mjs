@@ -6,11 +6,11 @@ const messenger = read("src/components/DirectMessenger.jsx");
 const layout = read("src/components/Layout.jsx");
 const client = read("src/api/client.js");
 const css = read("src/styles.css");
-const entity = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/entity/DirectChatMessage.java");
-const repository = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/DirectChatMessageRepository.java");
-const controller = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/DirectChatController.java");
-const service = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/DirectChatServiceImpl.java");
-const backendTests = read("../SWP_BACKEND/src/test/java/com/mangastudio/backend/DirectChatServiceTests.java");
+const entity = read("../backend/src/main/java/com/mangastudio/backend/entity/DirectChatMessage.java");
+const repository = read("../backend/src/main/java/com/mangastudio/backend/repository/DirectChatMessageRepository.java");
+const controller = read("../backend/src/main/java/com/mangastudio/backend/controller/DirectChatController.java");
+const service = read("../backend/src/main/java/com/mangastudio/backend/service/impl/DirectChatServiceImpl.java");
+const backendTests = read("../backend/src/test/java/com/mangastudio/backend/DirectChatServiceTests.java");
 
 assert.match(entity, /@Entity/);
 assert.match(entity, /mat_chat_message/,

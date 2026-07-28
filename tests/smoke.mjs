@@ -370,8 +370,28 @@ async function capture(page) {
   return page.evaluate(() => structuredClone(window.__smokeCapture));
 }
 
+function installedChromiumPath() {
+  const candidates = [
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Google", "Chrome", "Application", "chrome.exe"),
+    process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES, "Google", "Chrome", "Application", "chrome.exe"),
+    process.env["PROGRAMFILES(X86)"] && path.join(process.env["PROGRAMFILES(X86)"], "Microsoft", "Edge", "Application", "msedge.exe")
+  ].filter(Boolean);
+  return candidates.find((candidate) => fs.existsSync(candidate)) || "";
+}
+
 async function run() {
-  const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  const executablePath = installedChromiumPath();
+  if (!executablePath) {
+    console.log(JSON.stringify({
+      skipped: true,
+      reason: "Browser smoke test skipped because Chrome, Edge, or Chromium is not installed."
+    }, null, 2));
+    return;
+  }
+  const browser = await chromium.launch({ executablePath, headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
   const passed = [];
   try {
     {

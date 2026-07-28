@@ -4,10 +4,10 @@ import fs from "node:fs";
 const read = (file) => fs.readFileSync(file, "utf8");
 const dashboard = read("src/pages/DashboardPage.jsx");
 const client = read("src/api/client.js");
-const seriesController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/MangaSeriesController.java");
-const seriesService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java");
-const scheduler = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/component/SeriesPublicationScheduler.java");
-const telemetryService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/TelemetryBufferServiceImpl.java");
+const seriesController = read("../backend/src/main/java/com/mangastudio/backend/controller/MangaSeriesController.java");
+const seriesService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java");
+const scheduler = read("../backend/src/main/java/com/mangastudio/backend/component/SeriesPublicationScheduler.java");
+const telemetryService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/TelemetryBufferServiceImpl.java");
 
 // Frontend: only APPROVED series can activate Publish; JWT is attached centrally.
 assert.match(dashboard, /const approved = status === "APPROVED"/);
