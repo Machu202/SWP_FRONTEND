@@ -22,6 +22,8 @@ export default function SeriesDetailPage({ seriesId }) {
   const canEdit = hasRole(role, ["mangaka"]);
   const selectedChapter = useMemo(() => chapters.find((chapter) => String(chapter.id) === String(selectedChapterId)), [chapters, selectedChapterId]);
   const currentSeriesStatus = String(series?.status || "DRAFT").trim().toUpperCase();
+  const seriesContentLocked = ["COMPLETED", "CANCELLED"].includes(currentSeriesStatus);
+  const canManageContent = canEdit && !seriesContentLocked;
   const allChaptersApprovedForBoard = chapters.length > 0 && chapters.every((chapter) =>
     String(chapter.publishStatus || chapter.publish_status || "DRAFT").trim().toUpperCase() === "APPROVED"
   );
@@ -78,6 +80,7 @@ export default function SeriesDetailPage({ seriesId }) {
 
   async function createChapter(event) {
     event.preventDefault();
+    if (!canManageContent) return;
     setError("");
     setMessage("");
     try {
@@ -93,7 +96,7 @@ export default function SeriesDetailPage({ seriesId }) {
 
   async function uploadPages(event) {
     const files = Array.from(event.target.files || []);
-    if (!selectedChapterId || !files.length) return;
+    if (!selectedChapterId || !files.length || !canManageContent) return;
     setUploading(true);
     setError("");
     setMessage("");
@@ -113,7 +116,7 @@ export default function SeriesDetailPage({ seriesId }) {
   }
 
   async function saveScript() {
-    if (!selectedChapterId) return;
+    if (!selectedChapterId || !canManageContent) return;
     setError("");
     setMessage("");
 
@@ -185,6 +188,12 @@ export default function SeriesDetailPage({ seriesId }) {
         </div>
       </div>
 
+      {canEdit && seriesContentLocked ? (
+        <div className="alert alert-info" data-testid="series-detail-content-locked">
+          This {currentSeriesStatus.toLowerCase()} manga series is read-only. Series metadata, chapters, pages, and scripts cannot be changed.
+        </div>
+      ) : null}
+
       {canEdit && currentSeriesStatus === "DRAFT" && !readyForEditorialBoard ? (
         <div className="alert alert-info series-board-readiness-note">
           Editorial Board submission is locked until a Tantou Editor is assigned and every chapter is Tantou-approved.
@@ -203,10 +212,10 @@ export default function SeriesDetailPage({ seriesId }) {
             <form className="feature-form" onSubmit={createChapter}>
               <h3>Create New Chapter</h3>
               <div className="form-row">
-                <div className="form-group"><label>Chapter Number</label><input className="form-control" type="number" min="1" required value={chapterForm.chapterNumber} onChange={(event) => setChapterForm({ ...chapterForm, chapterNumber: event.target.value })} /></div>
-                <div className="form-group"><label>Chapter Title</label><input className="form-control" placeholder="Chapter title" value={chapterForm.title} onChange={(event) => setChapterForm({ ...chapterForm, title: event.target.value })} /></div>
+                <div className="form-group"><label>Chapter Number</label><input className="form-control" type="number" min="1" required value={chapterForm.chapterNumber} onChange={(event) => setChapterForm({ ...chapterForm, chapterNumber: event.target.value })} disabled={!canManageContent} /></div>
+                <div className="form-group"><label>Chapter Title</label><input className="form-control" placeholder="Chapter title" value={chapterForm.title} onChange={(event) => setChapterForm({ ...chapterForm, title: event.target.value })} disabled={!canManageContent} /></div>
               </div>
-              <button className="btn-publish" type="submit"><span>＋</span> Create Chapter</button>
+              <button className="btn-publish" type="submit" disabled={!canManageContent}><span>＋</span> Create Chapter</button>
             </form>
           )}
         </div>
@@ -223,7 +232,7 @@ export default function SeriesDetailPage({ seriesId }) {
             </div>
             <div className="form-row">
               <div className="form-group"><label>Start Page Number</label><input className="form-control" type="number" min="1" value={(pages.reduce((max, page) => Math.max(max, Number(page.pageNumber || 0)), 0) || 0) + 1} readOnly /></div>
-              <div className="form-group"><label>Image Files</label><label className="form-control file-button">{uploading ? "Uploading..." : "Choose images"}<input type="file" accept="image/*" multiple onChange={uploadPages} disabled={!selectedChapterId || uploading || !canEdit} /></label></div>
+              <div className="form-group"><label>Image Files</label><label className="form-control file-button">{uploading ? "Uploading..." : "Choose images"}<input type="file" accept="image/*" multiple onChange={uploadPages} disabled={!selectedChapterId || uploading || !canManageContent} /></label></div>
             </div>
           </div>
           <div className="upload-log">{selectedChapterId ? `${pages.length} page(s) currently uploaded for this chapter.` : "Choose a chapter before uploading pages."}</div>
@@ -251,8 +260,8 @@ export default function SeriesDetailPage({ seriesId }) {
             <>
               <div className="script-box">
                 <label>Chapter Script / Notes</label>
-                <textarea className="form-control" value={script} onChange={(event) => setScript(event.target.value)} rows="5" placeholder="Write chapter script or instructions here." />
-                <button className="btn" onClick={saveScript}>Save Script</button>
+                <textarea className="form-control" value={script} onChange={(event) => setScript(event.target.value)} rows="5" placeholder="Write chapter script or instructions here." disabled={!canManageContent} />
+                <button className="btn" onClick={saveScript} disabled={!canManageContent}>Save Script</button>
               </div>
 
               {pages.length ? (

@@ -49,6 +49,9 @@ export default function ManuscriptsPage({ initialSeriesId = "" }) {
     () => chapters.find((chapter) => String(chapter.id) === String(selectedChapterId)),
     [chapters, selectedChapterId]
   );
+  const selectedSeriesStatus = String(selectedSeries?.status || "").trim().toUpperCase();
+  const seriesContentLocked = ["COMPLETED", "CANCELLED"].includes(selectedSeriesStatus);
+  const canEditScript = canEdit && !seriesContentLocked;
   const selectedPages = selectedChapterId ? (pagesByChapter[selectedChapterId] || []) : [];
   const selectedPage = selectedPages.find((page) => String(page.id) === String(selectedPageId)) || selectedPages[0] || null;
 
@@ -144,7 +147,7 @@ export default function ManuscriptsPage({ initialSeriesId = "" }) {
   }, [selectedPageId]);
 
   async function saveScript() {
-    if (!selectedChapterId) return;
+    if (!selectedChapterId || !canEditScript) return;
     setSaving(true);
     setError("");
     setMessage("");
@@ -199,6 +202,12 @@ export default function ManuscriptsPage({ initialSeriesId = "" }) {
         </div>
       )}
 
+      {seriesContentLocked && (
+        <Alert type="info">
+          This series is {selectedSeriesStatus.toLowerCase()} and is read-only. Chapter scripts cannot be changed.
+        </Alert>
+      )}
+
       <div className="manuscript-grid">
         <div className="card-box manuscript-tree-card">
           <div className="section-title-row"><h3>Chapter Tree</h3><span className="schedule-count">{chapters.length}</span></div>
@@ -236,7 +245,7 @@ export default function ManuscriptsPage({ initialSeriesId = "" }) {
             <>
               <div className="manuscript-split-review">
                 <div className="manuscript-script-pane">
-                  <ScriptEditor value={script} onChange={setScript} placeholder="Write chapter script or instructions here." disabled={!canEdit} />
+                  <ScriptEditor value={script} onChange={setScript} placeholder="Write chapter script or instructions here." disabled={!canEditScript} />
                 </div>
                 <div className="manuscript-image-pane">
                   {selectedPage && pageImage(selectedPage) ? <img src={pageImage(selectedPage)} alt={`Page ${pageNumber(selectedPage)}`} /> : <EmptyState icon="▧" title="No selected page image" body="Choose a page from the chapter tree." />}
@@ -244,7 +253,7 @@ export default function ManuscriptsPage({ initialSeriesId = "" }) {
                 </div>
               </div>
               <div className="button-row">
-                <button className="btn-publish" onClick={saveScript} disabled={saving || !canEdit}>{saving ? "Saving..." : "Save Script"}</button>
+                <button className="btn-publish" onClick={saveScript} disabled={saving || !canEditScript}>{saving ? "Saving..." : "Save Script"}</button>
                 <button className="btn" onClick={() => navigate(`/chapters-pages?seriesId=${selectedSeriesId}`)}>Open Chapter Manager</button>
               </div>
             </>

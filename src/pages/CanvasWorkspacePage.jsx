@@ -124,7 +124,6 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   const role = profile?.roleName || session.role;
   const canEdit = hasRole(role, ["mangaka"]);
   const isTantou = hasRole(role, ["tantou"]);
-  const canDraw = canEdit || isTantou;
   const imageRef = useRef(null);
   const wrapRef = useRef(null);
 
@@ -173,6 +172,11 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   const [message, setMessage] = useState("");
 
   const selectedSeries = useMemo(() => seriesList.find((item) => String(item.id) === String(selectedSeriesId)), [seriesList, selectedSeriesId]);
+  const selectedSeriesStatus = String(selectedSeries?.status || "DRAFT").trim().toUpperCase();
+  const seriesContentLocked = ["COMPLETED", "CANCELLED"].includes(selectedSeriesStatus);
+  const canModifySeries = canEdit && !seriesContentLocked;
+  const canReviewSeries = isTantou && !seriesContentLocked;
+  const canDraw = canModifySeries || canReviewSeries;
   const selectedChapter = useMemo(() => chapters.find((chapter) => String(chapter.id) === String(selectedChapterId)), [chapters, selectedChapterId]);
   const selectedPage = useMemo(() => pages.find((page) => String(page.id) === String(selectedPageId)), [pages, selectedPageId]);
 
@@ -618,7 +622,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
 
   async function saveTantouFeedback(event) {
     event.preventDefault();
-    if (!isTantou || !selectedPageId || !draftBox || !feedbackContent.trim()) return;
+    if (!canReviewSeries || !selectedPageId || !draftBox || !feedbackContent.trim()) return;
     setFeedbackBusy(true);
     setError("");
     setMessage("");
@@ -670,7 +674,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   }
 
   async function deleteHitbox(box = selectedBox) {
-    if (!canEdit || !box?.id || isTantouFeedbackBox(box)) return;
+    if (!canModifySeries || !box?.id || isTantouFeedbackBox(box)) return;
 
     if (String(box.id).startsWith("local-")) {
       setHitboxes((old) => old.filter((item) => String(item.id) !== String(box.id)));
@@ -702,7 +706,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   }
 
   function openTaskModal() {
-    if (!selectedBox?.id) return;
+    if (!selectedBox?.id || !canModifySeries) return;
     setAssistantId("");
     setTaskDescription(isTantouFeedbackBox(selectedBox) ? tantouTaskDescription(selectedBox) : "");
     setTaskModalOpen(true);
@@ -711,7 +715,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   async function createTask(event) {
     event.preventDefault();
     const fromTantouFeedback = isTantouFeedbackBox(selectedBox);
-    if (!selectedBox?.id || !taskDescription.trim() || (fromTantouFeedback && !assistantId)) return;
+    if (!canModifySeries || !selectedBox?.id || !taskDescription.trim() || (fromTantouFeedback && !assistantId)) return;
     setTaskBusy(true);
     setError("");
     setMessage("");
@@ -742,7 +746,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   }
 
   async function saveChapterScript() {
-    if (!selectedChapterId || !chapterScript.trim() || !canEdit) return;
+    if (!selectedChapterId || !chapterScript.trim() || !canModifySeries) return;
     setScriptSaving(true);
     setError("");
     try {
@@ -796,7 +800,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   async function replacePageImage(event) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || !selectedPageId || !canEdit) return;
+    if (!file || !selectedPageId || !canModifySeries) return;
     setVersionBusy(true);
     setError("");
     setMessage("");
@@ -816,7 +820,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   }
 
   async function restoreVersion(version) {
-    if (!version?.id || !selectedPageId || !canEdit) return;
+    if (!version?.id || !selectedPageId || !canModifySeries) return;
     setVersionBusy(true);
     setError("");
     setMessage("");
@@ -838,7 +842,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   }
 
   async function sendChapterToTantou() {
-    if (!canEdit || !selectedChapter?.id || sendingChapter || chapterAlreadySent) return;
+    if (!canModifySeries || !selectedChapter?.id || sendingChapter || chapterAlreadySent) return;
     setSendingChapter(true);
     setError("");
     setMessage("");
@@ -867,7 +871,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
   }
 
   async function assignChapterToAssistant() {
-    if (!canEdit || !selectedSeriesId || !selectedChapter?.id || !handoffAssistantId || sendingChapter) return;
+    if (!canModifySeries || !selectedSeriesId || !selectedChapter?.id || !handoffAssistantId || sendingChapter) return;
     setSendingChapter(true);
     setError("");
     setMessage("");
@@ -910,6 +914,12 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
         </div>
         <button className="btn-outline" onClick={() => navigate(isTantou ? `/tantou-review?seriesId=${selectedSeriesId}` : `/chapters-pages?seriesId=${selectedSeriesId}`)}>{isTantou ? "Back to Chapter Review" : "Manage Chapters"}</button>
       </div>
+
+      {(canEdit || isTantou) && seriesContentLocked ? (
+        <div className="alert alert-info" data-testid="canvas-series-content-locked">
+          This {selectedSeriesStatus.toLowerCase()} manga series is read-only. Canvas drawing, page replacement, restore, script editing, and handoff actions are disabled.
+        </div>
+      ) : null}
 
       <div className={`toolbar-row canvas-toolbar-row ${isTantou && seriesList.length === 0 ? "workspace-unavailable" : ""}`}>
         <select className="form-control" data-testid="canvas-series-select" value={selectedSeriesId} onChange={(event) => handleSeriesChange(event.target.value)}>
@@ -969,7 +979,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
                 />
                 {isImageReady && (
                   <div className="hitbox-layer-react">
-                    {displayedHitboxes.map((box, index) => <CanvasBox key={hitboxId(box)} box={box} originalSize={originalSize} active={!isViewingHistoricalVersion && selectedBox && (isTantou || !isTantouFeedbackBox(selectedBox)) && String(selectedBox.id) === String(box.id)} label={index + 1} kind={isTantou ? "feedback" : "hitbox"} onClick={isViewingHistoricalVersion ? undefined : (event) => { event.stopPropagation(); setSelectedBox(box); }} onContextMenu={!isViewingHistoricalVersion && canEdit ? (event) => openHitboxContext(event, box) : undefined} />)}
+                    {displayedHitboxes.map((box, index) => <CanvasBox key={hitboxId(box)} box={box} originalSize={originalSize} active={!isViewingHistoricalVersion && selectedBox && (isTantou || !isTantouFeedbackBox(selectedBox)) && String(selectedBox.id) === String(box.id)} label={index + 1} kind={isTantou ? "feedback" : "hitbox"} onClick={isViewingHistoricalVersion ? undefined : (event) => { event.stopPropagation(); setSelectedBox(box); }} onContextMenu={!isViewingHistoricalVersion && canModifySeries ? (event) => openHitboxContext(event, box) : undefined} />)}
                     {!isViewingHistoricalVersion && canEdit && tantouFeedbacks.map((feedback, index) => (
                       <CanvasBox
                         key={`tantou-feedback-${feedback.id || index}`}
@@ -988,27 +998,27 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
             ) : <EmptyState icon="□" title="Select a page to start" body="Choose a series, chapter, and page from the controls above." />}
           </div>
           {canEdit ? (
-            <div className="canvas-chapter-handoff-row">
+            <div className={`canvas-chapter-handoff-row ${seriesContentLocked ? "workspace-unavailable" : ""}`}>
               <div>
                 <strong>Chapter handoff</strong>
                 <small>{selectedChapter ? `Chapter ${chapterNumber(selectedChapter)} · ${selectedChapterStatus}` : "Choose a chapter before sending it for review."}</small>
               </div>
               <div className="chapter-handoff-controls">
                 <div className="chapter-handoff-options" role="radiogroup" aria-label="Chapter handoff recipient">
-                  <button type="button" role="radio" aria-checked={handoffMode === "ASSISTANT"} className={handoffMode === "ASSISTANT" ? "active" : ""} onClick={() => setHandoffMode("ASSISTANT")}>Assign Assistant</button>
-                  <button type="button" role="radio" aria-checked={handoffMode === "TANTOU"} className={handoffMode === "TANTOU" ? "active" : ""} onClick={() => setHandoffMode("TANTOU")}>Assign Tantou Editor</button>
+                  <button type="button" role="radio" aria-checked={handoffMode === "ASSISTANT"} className={handoffMode === "ASSISTANT" ? "active" : ""} onClick={() => setHandoffMode("ASSISTANT")} disabled={!canModifySeries}>Assign Assistant</button>
+                  <button type="button" role="radio" aria-checked={handoffMode === "TANTOU"} className={handoffMode === "TANTOU" ? "active" : ""} onClick={() => setHandoffMode("TANTOU")} disabled={!canModifySeries}>Assign Tantou Editor</button>
                 </div>
                 {handoffMode === "ASSISTANT" ? (
                   <div className="chapter-handoff-action-row">
-                    <select className="form-control" data-testid="chapter-handoff-assistant-select" value={handoffAssistantId} onChange={(event) => setHandoffAssistantId(event.target.value)}>
+                    <select className="form-control" data-testid="chapter-handoff-assistant-select" value={handoffAssistantId} onChange={(event) => setHandoffAssistantId(event.target.value)} disabled={!canModifySeries}>
                       <option value="">Choose an Assistant</option>
                       {assistants.map((assistant) => <option key={assistant.id} value={assistant.id}>{assistant.fullName || assistant.username || assistant.email || `Assistant #${assistant.id}`}</option>)}
                     </select>
-                    <button className="btn-publish" type="button" data-testid="canvas-assign-chapter-assistant" disabled={!selectedChapter?.id || !handoffAssistantId || sendingChapter} onClick={assignChapterToAssistant}>{sendingChapter ? "Assigning…" : "Assign Assistant"}</button>
+                    <button className="btn-publish" type="button" data-testid="canvas-assign-chapter-assistant" disabled={!canModifySeries || !selectedChapter?.id || !handoffAssistantId || sendingChapter} onClick={assignChapterToAssistant}>{sendingChapter ? "Assigning…" : "Assign Assistant"}</button>
                   </div>
                 ) : (
                   <div className="chapter-handoff-action-row">
-                    <select className="form-control" data-testid="chapter-handoff-tantou-select" value={handoffTantouId} onChange={(event) => setHandoffTantouId(event.target.value)}>
+                    <select className="form-control" data-testid="chapter-handoff-tantou-select" value={handoffTantouId} onChange={(event) => setHandoffTantouId(event.target.value)} disabled={!canModifySeries}>
                       <option value="">Choose a Tantou Editor</option>
                       {tantouEditors.map((tantou) => <option key={tantou.id} value={tantou.id}>{tantou.fullName || tantou.username || tantou.email || `Tantou #${tantou.id}`}</option>)}
                     </select>
@@ -1016,7 +1026,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
                       className="btn-publish"
                       type="button"
                       data-testid="canvas-send-chapter-to-tantou"
-                      disabled={!selectedChapter?.id || !handoffTantouId || sendingChapter || chapterAlreadySent}
+                      disabled={!canModifySeries || !selectedChapter?.id || !handoffTantouId || sendingChapter || chapterAlreadySent}
                       onClick={sendChapterToTantou}
                     >
                       {sendingChapter ? "Sending…" : chapterAlreadySent ? "Chapter Sent" : "Send Chapter To Tantou Editor"}
@@ -1031,8 +1041,8 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
         <div className="card-box hitbox-task-card">
           <div className="script-sync-panel">
             <div className="section-title-row compact-title-row"><h3>Chapter Script</h3><span className="muted-note">Selected chapter script</span></div>
-            <ScriptEditor value={chapterScript} onChange={setChapterScript} rows={7} disabled={!canEdit} />
-            {canEdit && <button className="btn btn-small" type="button" onClick={saveChapterScript} disabled={scriptSaving || !selectedChapterId || !chapterScript.trim()}>{scriptSaving ? "Saving..." : "Save script"}</button>}
+            <ScriptEditor value={chapterScript} onChange={setChapterScript} rows={7} disabled={!canModifySeries} />
+            {canEdit && <button className="btn btn-small" type="button" onClick={saveChapterScript} disabled={!canModifySeries || scriptSaving || !selectedChapterId || !chapterScript.trim()}>{scriptSaving ? "Saving..." : "Save script"}</button>}
           </div>
 
           <h3>{isTantou ? "Create Tantou Feedback" : "Create Task From Hitbox"}</h3>
@@ -1046,10 +1056,10 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
                 <div className="form-group"><label>W</label><input className="form-control" value={selectedBox ? boxValue(selectedBox, "width", "width").toFixed(2) : ""} readOnly /></div>
                 <div className="form-group"><label>H</label><input className="form-control" value={selectedBox ? boxValue(selectedBox, "height", "height").toFixed(2) : ""} readOnly /></div>
               </div>
-              <label className="form-group">Feedback note<textarea className="form-control" rows="5" value={feedbackContent} onChange={(event) => setFeedbackContent(event.target.value)} placeholder="Describe the revision needed in this area..." disabled={!draftBox || feedbackBusy} /></label>
+              <label className="form-group">Feedback note<textarea className="form-control" rows="5" value={feedbackContent} onChange={(event) => setFeedbackContent(event.target.value)} placeholder="Describe the revision needed in this area..." disabled={!canReviewSeries || !draftBox || feedbackBusy} /></label>
               <div className="button-row">
-                <button className="btn btn-primary" data-testid="save-tantou-feedback" disabled={!draftBox || !feedbackContent.trim() || feedbackBusy}>{feedbackBusy ? "Saving..." : "Save feedback area"}</button>
-                <button className="btn" type="button" onClick={cancelTantouFeedback} disabled={!draftBox || feedbackBusy}>Cancel area</button>
+                <button className="btn btn-primary" data-testid="save-tantou-feedback" disabled={!canReviewSeries || !draftBox || !feedbackContent.trim() || feedbackBusy}>{feedbackBusy ? "Saving..." : "Save feedback area"}</button>
+                <button className="btn" type="button" onClick={cancelTantouFeedback} disabled={!canReviewSeries || !draftBox || feedbackBusy}>Cancel area</button>
               </div>
               {!draftBox && <p className="review-helper">Drag on the page to draw a feedback area. Saved Tantou feedback is stored separately from Mangaka hitboxes.</p>}
             </form>
@@ -1064,14 +1074,14 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
                 <div className="form-group"><label>H</label><input className="form-control" value={selectedBox ? boxValue(selectedBox, "height", "height").toFixed(2) : ""} readOnly /></div>
               </div>
               {isTantouFeedbackBox(selectedBox) && <p className="tantou-task-attribution"><strong>BY TANTOU EDITOR</strong><span>{selectedBox.content}</span></p>}
-              <button className="btn-publish full" data-testid="open-task-modal" type="button" disabled={isViewingHistoricalVersion || !selectedBox?.id || !canEdit || String(selectedBox?.id || "").startsWith("local-")} onClick={openTaskModal}>{isTantouFeedbackBox(selectedBox) ? "Send Feedback Task to Assistant" : "Open Task Assignment Modal"}</button>
+              <button className="btn-publish full" data-testid="open-task-modal" type="button" disabled={isViewingHistoricalVersion || !selectedBox?.id || !canModifySeries || String(selectedBox?.id || "").startsWith("local-")} onClick={openTaskModal}>{isTantouFeedbackBox(selectedBox) ? "Send Feedback Task to Assistant" : "Open Task Assignment Modal"}</button>
               {!isTantouFeedbackBox(selectedBox) && (
                 <button
                   className="btn btn-danger full"
                   data-testid="delete-selected-hitbox"
                   type="button"
                   onClick={deleteSelectedHitbox}
-                  disabled={isViewingHistoricalVersion || !selectedBox?.id || Boolean(deletingHitboxId)}
+                  disabled={isViewingHistoricalVersion || !canModifySeries || !selectedBox?.id || Boolean(deletingHitboxId)}
                 >
                   {deletingHitboxId && String(deletingHitboxId) === String(selectedBox?.id) ? "Deleting hitbox..." : "Delete selected hitbox"}
                 </button>
@@ -1102,7 +1112,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
                       className="btn btn-small btn-danger hitbox-inline-delete"
                       data-testid={`delete-hitbox-${box.id}`}
                       onClick={() => deleteHitbox(box)}
-                      disabled={Boolean(deletingHitboxId)}
+                      disabled={!canModifySeries || Boolean(deletingHitboxId)}
                       aria-label={`Delete hitbox ${index + 1}`}
                     >
                       {String(deletingHitboxId) === String(box.id) ? "Deleting..." : "Delete"}
@@ -1134,7 +1144,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
             {canEdit && (
               <label className="btn-outline full version-upload-label">
                 Replace Page Image
-                <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" onChange={replacePageImage} disabled={!selectedPageId || versionBusy} hidden />
+                <input type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" onChange={replacePageImage} disabled={!canModifySeries || !selectedPageId || versionBusy} hidden />
               </label>
             )}
             {versions.length ? (
@@ -1166,7 +1176,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
                       </button>
                       <div className="version-row-actions">
                         <button className="btn btn-tiny" type="button" onClick={() => versionUrl && setCompareVersionId(String(version.id))}>Compare</button>
-                        {canEdit && <button className="btn btn-tiny" type="button" disabled={versionBusy} onClick={() => restoreVersion(version)}>Restore</button>}
+                        {canEdit && <button className="btn btn-tiny" type="button" disabled={!canModifySeries || versionBusy} onClick={() => restoreVersion(version)}>Restore</button>}
                       </div>
                     </div>
                   );
@@ -1195,7 +1205,7 @@ export default function CanvasWorkspacePage({ initialSeriesId = "", initialChapt
             <label>Assistant<select className="form-control" data-testid="task-assistant-select" required={isTantouFeedbackBox(selectedBox)} value={assistantId} onChange={(event) => setAssistantId(event.target.value)}><option value="">{isTantouFeedbackBox(selectedBox) ? "Choose an Assistant" : "Leave unassigned"}</option>{assistants.map((assistant) => <option key={assistant.id} value={assistant.id}>{assistant.fullName || assistant.username || assistant.email || `Assistant #${assistant.id}`}</option>)}</select></label>
             <label>Task details<textarea className="form-control" data-testid="task-description-input" rows="5" required readOnly={isTantouFeedbackBox(selectedBox)} value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} placeholder="Describe what the Assistant must fix or draw..." /></label>
             {isTantouFeedbackBox(selectedBox) && <p className="review-helper">The Tantou description and attribution are preserved exactly for the Assistant.</p>}
-            <div className="button-row modal-actions"><button className="btn" type="button" onClick={() => setTaskModalOpen(false)} disabled={taskBusy}>Cancel</button><button className="btn-publish" data-testid="task-create-submit" disabled={!taskDescription.trim() || (isTantouFeedbackBox(selectedBox) && !assistantId) || taskBusy}>{taskBusy ? "Sending..." : isTantouFeedbackBox(selectedBox) ? "Send to Assistant" : "Create and assign"}</button></div>
+            <div className="button-row modal-actions"><button className="btn" type="button" onClick={() => setTaskModalOpen(false)} disabled={taskBusy}>Cancel</button><button className="btn-publish" data-testid="task-create-submit" disabled={!canModifySeries || !taskDescription.trim() || (isTantouFeedbackBox(selectedBox) && !assistantId) || taskBusy}>{taskBusy ? "Sending..." : isTantouFeedbackBox(selectedBox) ? "Send to Assistant" : "Create and assign"}</button></div>
           </form>
         </div>
       )}

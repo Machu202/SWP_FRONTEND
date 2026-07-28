@@ -90,6 +90,10 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
     [chapters, selectedChapterId]
   );
 
+  const selectedSeriesStatus = normalizedStatus(series?.status, "DRAFT");
+  const seriesContentLocked = ["COMPLETED", "CANCELLED"].includes(selectedSeriesStatus);
+  const canManageContent = canEdit && !seriesContentLocked;
+
   function handleSeriesChange(value) {
     const nextSeriesId = String(value || "");
     selectSeries(nextSeriesId);
@@ -189,7 +193,7 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
 
   async function createChapter(event) {
     event.preventDefault();
-    if (!selectedSeriesId) return;
+    if (!selectedSeriesId || !canManageContent) return;
     setError("");
     setMessage("");
     try {
@@ -209,7 +213,7 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
 
   async function uploadPages(event) {
     const files = Array.from(event.target.files || []);
-    if (!selectedChapterId || !files.length) return;
+    if (!selectedChapterId || !files.length || !canManageContent) return;
 
     const invalid = files.filter((file) => !String(file.type || "").startsWith("image/"));
     if (invalid.length) {
@@ -274,7 +278,7 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
   }
 
   function openChapterPublishModal(chapter) {
-    if (normalizedStatus(series?.status) !== "ONGOING" || normalizedStatus(chapter?.publishStatus || chapter?.publish_status) !== "APPROVED") return;
+    if (!canManageContent || normalizedStatus(series?.status) !== "ONGOING" || normalizedStatus(chapter?.publishStatus || chapter?.publish_status) !== "APPROVED") return;
     setPublishTarget(chapter);
     setPublishMode("NOW");
     setPublishAt(localDateTimeInputValue());
@@ -283,7 +287,7 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
   }
 
   async function publishChapter() {
-    if (!publishTarget?.id || publishingChapter) return;
+    if (!publishTarget?.id || publishingChapter || !canManageContent) return;
     if (publishMode === "SCHEDULE" && (!publishAt || new Date(publishAt).getTime() <= Date.now())) {
       setError("Choose a future date and time for the chapter countdown.");
       return;
@@ -320,12 +324,12 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
   }
 
   function requestDeleteChapter(chapter) {
-    if (!chapter?.id || !canEdit) return;
+    if (!chapter?.id || !canManageContent) return;
     setPendingDelete({ kind: "chapter", item: chapter, name: `Chapter ${chapterNumber(chapter)}: ${chapterTitle(chapter)}` });
   }
 
   function requestDeletePage(page) {
-    if (!page?.id || !canEdit) return;
+    if (!page?.id || !canManageContent) return;
     setPendingDelete({ kind: "page", item: page, name: `Page ${pageNumber(page)}` });
   }
 
@@ -397,6 +401,12 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
         </div>
       )}
 
+      {canEdit && seriesContentLocked ? (
+        <div className="alert alert-info" data-testid="series-content-locked">
+          This {selectedSeriesStatus.toLowerCase()} manga series is read-only. Chapter creation, page upload, replacement, and deletion are disabled.
+        </div>
+      ) : null}
+
       <div className="feature-grid two-cols chapter-manager-grid">
         <div className="card-box">
           <h3>Select Series</h3>
@@ -414,14 +424,14 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
               <div className="form-row">
                 <div className="form-group">
                   <label>Chapter Number</label>
-                  <input className="form-control" data-testid="chapter-number-input" type="number" min="1" required value={chapterForm.chapterNumber} onChange={(event) => setChapterForm({ ...chapterForm, chapterNumber: event.target.value })} />
+                  <input className="form-control" data-testid="chapter-number-input" type="number" min="1" required value={chapterForm.chapterNumber} onChange={(event) => setChapterForm({ ...chapterForm, chapterNumber: event.target.value })} disabled={!canManageContent} />
                 </div>
                 <div className="form-group">
                   <label>Chapter Title</label>
-                  <input className="form-control" data-testid="chapter-title-input" placeholder="Chapter title" value={chapterForm.title} onChange={(event) => setChapterForm({ ...chapterForm, title: event.target.value })} />
+                  <input className="form-control" data-testid="chapter-title-input" placeholder="Chapter title" value={chapterForm.title} onChange={(event) => setChapterForm({ ...chapterForm, title: event.target.value })} disabled={!canManageContent} />
                 </div>
               </div>
-              <button className="btn-publish" data-testid="chapter-create-submit" type="submit" disabled={!selectedSeriesId}>＋ Create Chapter</button>
+              <button className="btn-publish" data-testid="chapter-create-submit" type="submit" disabled={!selectedSeriesId || !canManageContent}>＋ Create Chapter</button>
             </form>
           )}
         </div>
@@ -441,13 +451,13 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
                 <div className="form-row">
                   <div className="form-group">
                     <label>Start Page Number</label>
-                    <input className="form-control" data-testid="start-page-number-input" type="number" min="1" step="1" value={startPageNumber} onChange={(event) => setStartPageNumber(event.target.value)} />
+                    <input className="form-control" data-testid="start-page-number-input" type="number" min="1" step="1" value={startPageNumber} onChange={(event) => setStartPageNumber(event.target.value)} disabled={!canManageContent} />
                   </div>
                   <div className="form-group">
                     <label>Image Files</label>
                     <label className="form-control file-button">
                       {uploading ? "Uploading..." : "Choose images"}
-                      <input type="file" accept="image/*" multiple data-testid="page-upload-input" onChange={uploadPages} disabled={!selectedChapterId || uploading} />
+                      <input type="file" accept="image/*" multiple data-testid="page-upload-input" onChange={uploadPages} disabled={!selectedChapterId || uploading || !canManageContent} />
                     </label>
                   </div>
                 </div>
@@ -493,7 +503,7 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
             <div className="list chapter-list-static">
               {chapters.map((chapter) => {
                 const chapterStatus = normalizedStatus(chapter.publishStatus || chapter.publish_status || "DRAFT");
-                const canPublish = canEdit && normalizedStatus(series?.status) === "ONGOING" && chapterStatus === "APPROVED";
+                const canPublish = canManageContent && normalizedStatus(series?.status) === "ONGOING" && chapterStatus === "APPROVED";
                 const launchSchedule = schedules.find((schedule) => normalizedStatus(schedule.frequency) === "CHAPTER_LAUNCH"
                   && String(scheduleChapterId(schedule)) === String(chapter.id));
                 const launchAt = launchSchedule?.publishDate || launchSchedule?.publish_date || "";
@@ -506,7 +516,7 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
                     <StatusBadge value={chapter.publishStatus || chapter.publish_status || "DRAFT"} />
                     {canPublish && <button className="btn btn-small btn-primary chapter-publish-btn" data-testid={`publish-chapter-${chapter.id}`} type="button" onClick={() => openChapterPublishModal(chapter)}>Publish</button>}
                     {chapterStatus === "SCHEDULED" && launchAt ? <small className="chapter-launch-countdown" data-testid={`chapter-launch-countdown-${chapter.id}`}>Publish in {launchCountdown(launchAt, countdownNow)}</small> : null}
-                    {canEdit && <button className="danger-icon-btn" title="Delete chapter" onClick={() => requestDeleteChapter(chapter)}>Delete</button>}
+                    {canEdit && <button className="danger-icon-btn" title={seriesContentLocked ? "This series is read-only" : "Delete chapter"} onClick={() => requestDeleteChapter(chapter)} disabled={!canManageContent}>Delete</button>}
                   </div>
                 </div>
                 );
@@ -531,7 +541,7 @@ export default function ChaptersPagesPage({ initialSeriesId = "" }) {
                         <strong>Page {pageNumber(page)}</strong>
                         <div className="page-action-row">
                           <button className="btn btn-small" onClick={() => navigate(canEdit ? `/canvas-workspace?seriesId=${selectedSeriesId}&chapterId=${selectedChapterId}&pageId=${page.id}` : `/tantou-review?seriesId=${selectedSeriesId}&pageId=${page.id}`)}>{canEdit ? "Open canvas" : "Open review"}</button>
-                          {canEdit && <button className="btn btn-small btn-danger" onClick={() => requestDeletePage(page)}>Delete</button>}
+                          {canEdit && <button className="btn btn-small btn-danger" onClick={() => requestDeletePage(page)} disabled={!canManageContent} title={seriesContentLocked ? "This series is read-only" : "Delete page"}>Delete</button>}
                         </div>
                       </div>
                     </div>

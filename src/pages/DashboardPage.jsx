@@ -7,6 +7,14 @@ import { withWorkspaceSelection } from "../utils/workspaceRoute";
 import { Alert, EmptyState, LoadingBlock, StatusBadge } from "../components/Status";
 
 const SERIES_STATUS_OPTIONS = ["ONGOING", "HIATUS", "CANCELLED", "COMPLETED"];
+const DASHBOARD_DELETABLE_STATUSES = ["REJECTED", "CANCELLED"];
+
+function editableSeriesStatusOptions(currentStatus) {
+  const status = String(currentStatus || "").trim().toUpperCase();
+  if (status === "ONGOING") return ["HIATUS", "CANCELLED", "COMPLETED"];
+  if (status === "HIATUS") return ["ONGOING", "CANCELLED"];
+  return [];
+}
 
 function safeDashboardCall(promise, fallback = [], timeoutMs = 7000) {
   return Promise.race([
@@ -187,7 +195,8 @@ function MangakaDashboard({ data, onSeriesUpdated, onSeriesDeleted }) {
   const [nextSeriesStatus, setNextSeriesStatus] = useState("ONGOING");
 
   async function deleteRejectedSeries(series) {
-    if (!series?.id || String(series.status || "").toUpperCase() !== "REJECTED") return;
+    const currentStatus = String(series?.status || "").trim().toUpperCase();
+    if (!series?.id || !DASHBOARD_DELETABLE_STATUSES.includes(currentStatus)) return;
     setSeriesActionId(String(series.id));
     setSeriesMessage("");
     setSeriesError("");
@@ -246,17 +255,19 @@ function MangakaDashboard({ data, onSeriesUpdated, onSeriesDeleted }) {
   }
 
   function openStatusModal(series) {
-    if (String(series?.status || "").toUpperCase() !== "ONGOING") return;
+    const options = editableSeriesStatusOptions(series?.status);
+    if (!series?.id || !options.length) return;
     setStatusTarget(series);
-    setNextSeriesStatus("ONGOING");
+    setNextSeriesStatus(options[0]);
     setSeriesError("");
     setSeriesMessage("");
   }
 
   async function updatePublishedSeriesStatus() {
-    if (!statusTarget?.id || String(statusTarget.status || "").toUpperCase() !== "ONGOING") return;
-    if (!SERIES_STATUS_OPTIONS.includes(nextSeriesStatus) || nextSeriesStatus === "ONGOING") {
-      setSeriesError("Choose HIATUS, CANCELLED, or COMPLETED before saving.");
+    if (!statusTarget?.id) return;
+    const allowedStatuses = editableSeriesStatusOptions(statusTarget.status);
+    if (!SERIES_STATUS_OPTIONS.includes(nextSeriesStatus) || !allowedStatuses.includes(nextSeriesStatus)) {
+      setSeriesError(`Choose a valid next status for ${String(statusTarget.status || "this series").toUpperCase()}.`);
       return;
     }
     setSeriesActionId(String(statusTarget.id));
@@ -374,9 +385,9 @@ function MangakaDashboard({ data, onSeriesUpdated, onSeriesDeleted }) {
             <div className="publish-modal-icon">↻</div>
             <p className="eyebrow">Published series lifecycle</p>
             <h3 id="dashboard-edit-series-status-title">Edit Status · {statusTarget.title || "Manga Series"}</h3>
-            <p className="publish-modal-copy">Choose the next public lifecycle status for this ongoing manga series.</p>
+            <p className="publish-modal-copy">Choose the next valid lifecycle status from {String(statusTarget.status || "").toUpperCase()}.</p>
             <div className="publish-mode-grid series-status-option-grid" role="radiogroup" aria-label="Manga series status">
-              {SERIES_STATUS_OPTIONS.map((status) => (
+              {editableSeriesStatusOptions(statusTarget.status).map((status) => (
                 <button
                   type="button"
                   key={status}
@@ -395,7 +406,7 @@ function MangakaDashboard({ data, onSeriesUpdated, onSeriesDeleted }) {
             ) : null}
             <div className="delete-modal-actions">
               <button className="btn" type="button" disabled={Boolean(seriesActionId)} onClick={() => setStatusTarget(null)}>Cancel</button>
-              <button className="btn btn-primary" data-testid={`confirm-edit-series-status-${statusTarget.id}`} type="button" disabled={Boolean(seriesActionId) || nextSeriesStatus === "ONGOING"} onClick={updatePublishedSeriesStatus}>
+              <button className="btn btn-primary" data-testid={`confirm-edit-series-status-${statusTarget.id}`} type="button" disabled={Boolean(seriesActionId) || !editableSeriesStatusOptions(statusTarget.status).includes(nextSeriesStatus)} onClick={updatePublishedSeriesStatus}>
                 {seriesActionId ? "Saving..." : "Save Status"}
               </button>
             </div>
@@ -546,6 +557,7 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
   const cover = mediaUrlFrom(series, series.coverImageUrl, series.cover_image_url, series.coverUrl, series.cover_url, series.imageUrl, series.image_url, series.thumbnailUrl, series.thumbnail_url);
   const status = String(series.status || "").trim().toUpperCase();
   const rejected = status === "REJECTED";
+  const cancelled = status === "CANCELLED";
   const approved = status === "APPROVED";
   const alreadyPublished = ["ONGOING", "COMPLETED"].includes(status);
   const scheduledAt = series.publicationScheduledAt || series.publication_scheduled_at || "";
@@ -578,7 +590,7 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
         >
           {busy ? "Working…" : alreadyPublished ? "Published" : scheduledAt ? "Manage Publish" : "Publish"}
         </button>
-        {rejected ? (
+        {rejected || cancelled ? (
           <button
             type="button"
             className="btn btn-small btn-danger solid-danger dashboard-delete-series-btn"
@@ -590,6 +602,16 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
           </button>
         ) : null}
         {status === "ONGOING" ? (
+          <button
+            type="button"
+            className="btn btn-small btn-primary dashboard-edit-status-btn"
+            data-testid={`edit-series-status-${series.id}`}
+            disabled={busy}
+            onClick={() => onEditStatus?.(series)}
+          >
+            {busy ? "Saving…" : "Edit Status"}
+          </button>
+        ) : status === "HIATUS" ? (
           <button
             type="button"
             className="btn btn-small btn-primary dashboard-edit-status-btn"
