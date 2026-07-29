@@ -4,10 +4,10 @@ import fs from "node:fs";
 const loginPage = fs.readFileSync("src/pages/LoginPage.jsx", "utf8");
 const apiClient = fs.readFileSync("src/api/client.js", "utf8");
 const authContext = fs.readFileSync("src/context/AuthContext.jsx", "utf8");
-const authController = fs.readFileSync("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/AuthController.java", "utf8");
-const authService = fs.readFileSync("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/AuthServiceImpl.java", "utf8");
-const requestDto = fs.readFileSync("../SWP_BACKEND/src/main/java/com/mangastudio/backend/dto/request/RequestOtpRequest.java", "utf8");
-const userRepository = fs.readFileSync("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/UserRepository.java", "utf8");
+const authController = fs.readFileSync("../backend/src/main/java/com/mangastudio/backend/controller/AuthController.java", "utf8");
+const authService = fs.readFileSync("../backend/src/main/java/com/mangastudio/backend/service/impl/AuthServiceImpl.java", "utf8");
+const requestDto = fs.readFileSync("../backend/src/main/java/com/mangastudio/backend/dto/request/RequestOtpRequest.java", "utf8");
+const userRepository = fs.readFileSync("../backend/src/main/java/com/mangastudio/backend/repository/UserRepository.java", "utf8");
 
 assert.doesNotMatch(loginPage, /otpPassword|showOtpPassword/, "OTP login must not keep password state or inputs");
 assert.match(loginPage, /requestOtp\(otpEmail\.trim\(\)\)/, "OTP request must send only the account email");

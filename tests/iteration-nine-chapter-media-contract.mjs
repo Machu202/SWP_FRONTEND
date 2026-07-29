@@ -7,12 +7,12 @@ const canvas = read("src/pages/CanvasWorkspacePage.jsx");
 const reader = read("src/components/ChapterReaderModal.jsx");
 const client = read("src/api/client.js");
 const css = read("src/styles.css");
-const pageEntity = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/entity/Page.java");
-const pageRepository = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/PageRepository.java");
-const pageService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/PageServiceImpl.java");
-const chapterController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/ChapterController.java");
-const chapterService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/ChapterServiceImpl.java");
-const chapterScheduler = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/component/ChapterPublicationScheduler.java");
+const pageEntity = read("../backend/src/main/java/com/mangastudio/backend/entity/Page.java");
+const pageRepository = read("../backend/src/main/java/com/mangastudio/backend/repository/PageRepository.java");
+const pageService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/PageServiceImpl.java");
+const chapterController = read("../backend/src/main/java/com/mangastudio/backend/controller/ChapterController.java");
+const chapterService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/ChapterServiceImpl.java");
+const chapterScheduler = read("../backend/src/main/java/com/mangastudio/backend/component/ChapterPublicationScheduler.java");
 
 // Editable batch numbering is guarded before Cloudinary and by a database constraint.
 assert.match(chaptersPage, /data-testid="start-page-number-input"[\s\S]*onChange=/);

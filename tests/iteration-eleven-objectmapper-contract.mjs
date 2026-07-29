@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const read = (file) => fs.readFileSync(file, "utf8");
-const config = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/config/JacksonCompatibilityConfig.java");
-const service = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/SystemParameterServiceImpl.java");
-const backendTest = read("../SWP_BACKEND/src/test/java/com/mangastudio/backend/JacksonCompatibilityConfigTests.java");
+const config = read("../backend/src/main/java/com/mangastudio/backend/config/JacksonCompatibilityConfig.java");
+const service = read("../backend/src/main/java/com/mangastudio/backend/service/impl/SystemParameterServiceImpl.java");
+const backendTest = read("../backend/src/test/java/com/mangastudio/backend/JacksonCompatibilityConfigTests.java");
 
 assert.match(config, /@Configuration\(proxyBeanMethods = false\)/);
 assert.match(config, /@Bean/);

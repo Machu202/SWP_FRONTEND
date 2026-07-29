@@ -9,11 +9,11 @@ const adminHistory = read("src/pages/AdminEditorialBoardVoteHistoryPage.jsx");
 const app = read("src/App.jsx");
 const layout = read("src/components/Layout.jsx");
 const client = read("src/api/client.js");
-const directChatService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/DirectChatServiceImpl.java");
-const directChatRepo = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/DirectChatMessageRepository.java");
-const voteController = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/BoardVoteController.java");
-const voteService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/BoardVoteServiceImpl.java");
-const seriesService = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java");
+const directChatService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/DirectChatServiceImpl.java");
+const directChatRepo = read("../backend/src/main/java/com/mangastudio/backend/repository/DirectChatMessageRepository.java");
+const voteController = read("../backend/src/main/java/com/mangastudio/backend/controller/BoardVoteController.java");
+const voteService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/BoardVoteServiceImpl.java");
+const seriesService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java");
 
 // Relationship-scoped chat contacts, series context, and unread counters.
 assert.match(directChatService, /taskRepository\.findByMangakaId/);
@@ -45,7 +45,7 @@ assert.match(voteService, /getAdminVoteHistory/);
 assert.match(dashboard, /delete-rejected-series-/);
 assert.match(dashboard, /confirm-delete-rejected-series-/);
 assert.match(dashboard, /api\.series\.remove/);
-assert.match(seriesService, /List\.of\("DRAFT", "REJECTED"\)/);
+assert.match(seriesService, /List\.of\("DRAFT", "REJECTED", "CANCELLED"\)/);
 for (const repository of [
   "boardChatMessageRepository",
   "boardVoteHistoryRepository",

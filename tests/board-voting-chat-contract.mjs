@@ -6,10 +6,10 @@ const component = read("src/components/BoardVotingChat.jsx");
 const boardPage = read("src/pages/EditorialBoardReviewPage.jsx");
 const adminPage = read("src/pages/AdminReviewPage.jsx");
 const client = read("src/api/client.js");
-const entity = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/entity/BoardChatMessage.java");
-const repository = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/repository/BoardChatMessageRepository.java");
-const controller = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/BoardChatController.java");
-const service = read("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/BoardChatServiceImpl.java");
+const entity = read("../backend/src/main/java/com/mangastudio/backend/entity/BoardChatMessage.java");
+const repository = read("../backend/src/main/java/com/mangastudio/backend/repository/BoardChatMessageRepository.java");
+const controller = read("../backend/src/main/java/com/mangastudio/backend/controller/BoardChatController.java");
+const service = read("../backend/src/main/java/com/mangastudio/backend/service/impl/BoardChatServiceImpl.java");
 
 assert.match(entity, /@Entity/);
 assert.match(entity, /Board_Chat_Message/,

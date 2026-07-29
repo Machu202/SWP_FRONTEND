@@ -30,6 +30,18 @@ function seriesOpenPath(role, series) {
   return `/chapters-pages?seriesId=${series.id}`;
 }
 
+function normalizedSeriesStatus(series) {
+  return String(series?.status || "DRAFT").trim().toUpperCase();
+}
+
+function isSeriesTerminal(series) {
+  return ["COMPLETED", "CANCELLED"].includes(normalizedSeriesStatus(series));
+}
+
+function isSeriesDeletable(series) {
+  return ["DRAFT", "REJECTED", "CANCELLED"].includes(normalizedSeriesStatus(series));
+}
+
 export default function SeriesPage() {
   const { profile, session } = useAuth();
   const { selectSeries } = useWorkspaceSelection();
@@ -214,7 +226,7 @@ export default function SeriesPage() {
   }
 
   function requestDeleteSeries(item) {
-    if (!item?.id || !canDelete) return;
+    if (!item?.id || !canDelete || !isSeriesDeletable(item)) return;
     setPendingDelete({ item, name: item.title || `Series #${item.id}` });
   }
 
@@ -224,7 +236,7 @@ export default function SeriesPage() {
   }
 
   function openEditSeries(item) {
-    if (!canCreate || !item?.id) return;
+    if (!canCreate || !item?.id || isSeriesTerminal(item)) return;
     if (editCoverObjectUrl) URL.revokeObjectURL(editCoverObjectUrl);
     setEditingSeries(item);
     setEditForm({
@@ -274,7 +286,7 @@ export default function SeriesPage() {
 
   async function saveSeriesProfile(event) {
     event.preventDefault();
-    if (!editingSeries?.id || editSaving) return;
+    if (!editingSeries?.id || editSaving || isSeriesTerminal(editingSeries)) return;
     setError("");
     setMessage("");
     if (!editForm.title.trim() || !editForm.genre.trim()) {
@@ -482,6 +494,8 @@ export default function SeriesPage() {
 
 function SeriesCard({ series, canDelete, canEdit, onDelete, onOpen, onEdit }) {
   const cover = mediaUrlFrom(series, series.coverImageUrl, series.cover_image_url, series.coverUrl, series.cover_url, series.imageUrl, series.image_url, series.thumbnailUrl, series.thumbnail_url);
+  const deleteAllowed = canDelete && isSeriesDeletable(series);
+  const editAllowed = canEdit && !isSeriesTerminal(series);
   return (
     <div className="list-card series-card series-card-with-actions" data-testid={`series-card-${series.id}`}>
       <button className="series-card-main" onClick={() => onOpen(series)}>
@@ -497,8 +511,8 @@ function SeriesCard({ series, canDelete, canEdit, onDelete, onOpen, onEdit }) {
       {(canDelete || canEdit) && (
         <div className="list-card-actions series-card-actions">
           <button className="btn btn-small" onClick={() => onOpen(series)}>Open</button>
-          {canDelete && <button className="btn btn-small btn-danger" onClick={() => onDelete(series)}>Delete</button>}
-          {canEdit && <button className="btn btn-small edit-manga-profile-button" data-testid={`edit-manga-profile-${series.id}`} onClick={() => onEdit(series)}>Edit Manga Profile</button>}
+          {deleteAllowed && <button className="btn btn-small btn-danger" onClick={() => onDelete(series)}>Delete</button>}
+          {editAllowed && <button className="btn btn-small edit-manga-profile-button" data-testid={`edit-manga-profile-${series.id}`} onClick={() => onEdit(series)}>Edit Manga Profile</button>}
         </div>
       )}
     </div>

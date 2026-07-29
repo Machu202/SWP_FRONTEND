@@ -7,6 +7,15 @@ import { withWorkspaceSelection } from "../utils/workspaceRoute";
 import { Alert, EmptyState, LoadingBlock, StatusBadge } from "../components/Status";
 
 const SERIES_STATUS_OPTIONS = ["ONGOING", "HIATUS", "CANCELLED", "COMPLETED"];
+const DASHBOARD_DELETABLE_STATUSES = ["REJECTED", "CANCELLED"];
+const EDITABLE_SERIES_STATUSES = new Set(["ONGOING", "HIATUS"]);
+
+function editableSeriesStatusOptions(currentStatus) {
+  const status = String(currentStatus || "").trim().toUpperCase();
+  if (status === "ONGOING") return ["HIATUS", "CANCELLED", "COMPLETED"];
+  if (status === "HIATUS") return ["ONGOING", "CANCELLED"];
+  return [];
+}
 
 function safeDashboardCall(promise, fallback = [], timeoutMs = 7000) {
   return Promise.race([
@@ -187,7 +196,8 @@ function MangakaDashboard({ data, onSeriesUpdated, onSeriesDeleted }) {
   const [nextSeriesStatus, setNextSeriesStatus] = useState("ONGOING");
 
   async function deleteRejectedSeries(series) {
-    if (!series?.id || String(series.status || "").toUpperCase() !== "REJECTED") return;
+    const currentStatus = String(series?.status || "").trim().toUpperCase();
+    if (!series?.id || !DASHBOARD_DELETABLE_STATUSES.includes(currentStatus)) return;
     setSeriesActionId(String(series.id));
     setSeriesMessage("");
     setSeriesError("");
@@ -246,17 +256,19 @@ function MangakaDashboard({ data, onSeriesUpdated, onSeriesDeleted }) {
   }
 
   function openStatusModal(series) {
-    if (String(series?.status || "").toUpperCase() !== "ONGOING") return;
+    const options = editableSeriesStatusOptions(series?.status);
+    if (!series?.id || !options.length) return;
     setStatusTarget(series);
-    setNextSeriesStatus("ONGOING");
+    setNextSeriesStatus(options[0]);
     setSeriesError("");
     setSeriesMessage("");
   }
 
   async function updatePublishedSeriesStatus() {
-    if (!statusTarget?.id || String(statusTarget.status || "").toUpperCase() !== "ONGOING") return;
-    if (!SERIES_STATUS_OPTIONS.includes(nextSeriesStatus) || nextSeriesStatus === "ONGOING") {
-      setSeriesError("Choose HIATUS, CANCELLED, or COMPLETED before saving.");
+    if (!statusTarget?.id) return;
+    const allowedStatuses = editableSeriesStatusOptions(statusTarget.status);
+    if (!SERIES_STATUS_OPTIONS.includes(nextSeriesStatus) || !allowedStatuses.includes(nextSeriesStatus)) {
+      setSeriesError(`Choose a valid next status for ${String(statusTarget.status || "this series").toUpperCase()}.`);
       return;
     }
     setSeriesActionId(String(statusTarget.id));
@@ -374,9 +386,9 @@ function MangakaDashboard({ data, onSeriesUpdated, onSeriesDeleted }) {
             <div className="publish-modal-icon">↻</div>
             <p className="eyebrow">Published series lifecycle</p>
             <h3 id="dashboard-edit-series-status-title">Edit Status · {statusTarget.title || "Manga Series"}</h3>
-            <p className="publish-modal-copy">Choose the next public lifecycle status for this ongoing manga series.</p>
+            <p className="publish-modal-copy">Choose the next valid lifecycle status from {String(statusTarget.status || "").toUpperCase()}.</p>
             <div className="publish-mode-grid series-status-option-grid" role="radiogroup" aria-label="Manga series status">
-              {SERIES_STATUS_OPTIONS.map((status) => (
+              {editableSeriesStatusOptions(statusTarget.status).map((status) => (
                 <button
                   type="button"
                   key={status}
@@ -395,7 +407,7 @@ function MangakaDashboard({ data, onSeriesUpdated, onSeriesDeleted }) {
             ) : null}
             <div className="delete-modal-actions">
               <button className="btn" type="button" disabled={Boolean(seriesActionId)} onClick={() => setStatusTarget(null)}>Cancel</button>
-              <button className="btn btn-primary" data-testid={`confirm-edit-series-status-${statusTarget.id}`} type="button" disabled={Boolean(seriesActionId) || nextSeriesStatus === "ONGOING"} onClick={updatePublishedSeriesStatus}>
+              <button className="btn btn-primary" data-testid={`confirm-edit-series-status-${statusTarget.id}`} type="button" disabled={Boolean(seriesActionId) || !editableSeriesStatusOptions(statusTarget.status).includes(nextSeriesStatus)} onClick={updatePublishedSeriesStatus}>
                 {seriesActionId ? "Saving..." : "Save Status"}
               </button>
             </div>
@@ -546,8 +558,9 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
   const cover = mediaUrlFrom(series, series.coverImageUrl, series.cover_image_url, series.coverUrl, series.cover_url, series.imageUrl, series.image_url, series.thumbnailUrl, series.thumbnail_url);
   const status = String(series.status || "").trim().toUpperCase();
   const rejected = status === "REJECTED";
+  const cancelled = status === "CANCELLED";
   const approved = status === "APPROVED";
-  const alreadyPublished = ["ONGOING", "COMPLETED"].includes(status);
+  const publicationStarted = ["ONGOING", "HIATUS", "CANCELLED", "COMPLETED"].includes(status);
   const scheduledAt = series.publicationScheduledAt || series.publication_scheduled_at || "";
   const [countdownNow, setCountdownNow] = useState(Date.now());
 
@@ -562,23 +575,28 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
       <button className="dashboard-series-card-main" type="button" onClick={() => navigate(`/chapters-pages?seriesId=${series.id}`)}>
         <div className="series-cover">{cover ? <img src={cover} alt={series.title || "Series cover"} /> : <span>{(series.title || "M").slice(0, 1).toUpperCase()}</span>}</div>
         <div className="series-body">
-          <div className="row-between"><strong>{series.title}</strong><StatusBadge value={series.status} /></div>
+          <div className="row-between dashboard-series-title-row">
+            <strong>{series.title}</strong>
+            <StatusBadge value={series.status} />
+          </div>
           <p>{series.summary || series.description || "No summary provided."}</p>
           <small>{series.genre || "Unknown genre"}</small>
         </div>
       </button>
       <div className="dashboard-series-workflow-actions">
-        <button
-          type="button"
-          className={approved ? "btn btn-small btn-primary dashboard-publish-series-btn" : "btn btn-small dashboard-publish-series-btn"}
-          data-testid={`publish-series-${series.id}`}
-          disabled={busy || !approved}
-          onClick={() => onPublish?.(series)}
-          title={approved ? "Publish this approved manga series" : "Publish is available only after final Admin approval"}
-        >
-          {busy ? "Working…" : alreadyPublished ? "Published" : scheduledAt ? "Manage Publish" : "Publish"}
-        </button>
-        {rejected ? (
+        {!cancelled ? (
+          <button
+            type="button"
+            className={approved ? "btn btn-small btn-primary dashboard-publish-series-btn" : "btn btn-small dashboard-publish-series-btn"}
+            data-testid={`publish-series-${series.id}`}
+            disabled={busy || !approved}
+            onClick={() => onPublish?.(series)}
+            title={approved ? "Publish this approved manga series" : "Publish is available only after final Admin approval"}
+          >
+            {busy ? "Working…" : status === "HIATUS" ? "Publication Paused" : publicationStarted ? "Published" : scheduledAt ? "Manage Publish" : "Publish"}
+          </button>
+        ) : null}
+        {rejected || cancelled ? (
           <button
             type="button"
             className="btn btn-small btn-danger solid-danger dashboard-delete-series-btn"
@@ -589,7 +607,7 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
             {busy ? "Deleting…" : "Delete Series"}
           </button>
         ) : null}
-        {status === "ONGOING" ? (
+        {EDITABLE_SERIES_STATUSES.has(status) ? (
           <button
             type="button"
             className="btn btn-small btn-primary dashboard-edit-status-btn"

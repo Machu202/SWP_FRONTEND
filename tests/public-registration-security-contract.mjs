@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const login = fs.readFileSync("src/pages/LoginPage.jsx", "utf8");
-const authService = fs.readFileSync("../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/AuthServiceImpl.java", "utf8");
+const authService = fs.readFileSync("../backend/src/main/java/com/mangastudio/backend/service/impl/AuthServiceImpl.java", "utf8");
 
 const rolesDeclaration = login.match(/const PUBLIC_REGISTRATION_ROLES = \[([^\]]+)\]/)?.[1] || "";
 assert.match(rolesDeclaration, /Mangaka/);

@@ -10215,6 +10215,29 @@ th { font-size:11px; text-transform:uppercase; color:#6b7280; background:#f9fafb
   text-align: left;
   cursor: pointer;
 }
+.dashboard-series-card-main .series-cover {
+  margin-right: 0;
+}
+.dashboard-series-card-main .series-body {
+  min-width: 0;
+  padding: 12px 14px;
+}
+.dashboard-series-title-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 6px 8px;
+  width: 100%;
+}
+.dashboard-series-title-row > strong {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.dashboard-series-title-row > .status {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
 .dashboard-series-rejected-actions {
   display: flex;
   justify-content: flex-end;

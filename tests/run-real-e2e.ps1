@@ -31,7 +31,7 @@ if (-not (Test-Path ".\node_modules\playwright-core")) {
 }
 
 if ([string]::IsNullOrWhiteSpace($BackendJar)) {
-    $candidate = Join-Path (Split-Path -Parent $frontend) "SWP_BACKEND\target\backend-0.0.1-SNAPSHOT.jar"
+    $candidate = Join-Path (Split-Path -Parent $frontend) "backend\target\backend-0.0.1-SNAPSHOT.jar"
     if (Test-Path $candidate) { $BackendJar = $candidate }
 }
 

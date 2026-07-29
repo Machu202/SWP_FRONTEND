@@ -6,8 +6,8 @@ const root = process.cwd();
 const canvas = fs.readFileSync(path.join(root, "src/pages/CanvasWorkspacePage.jsx"), "utf8");
 const schedule = fs.readFileSync(path.join(root, "src/pages/SchedulePage.jsx"), "utf8");
 const css = fs.readFileSync(path.join(root, "src/styles.css"), "utf8");
-const controller = fs.readFileSync(path.join(root, "../SWP_BACKEND/src/main/java/com/mangastudio/backend/controller/PageVersionController.java"), "utf8");
-const seriesService = fs.readFileSync(path.join(root, "../SWP_BACKEND/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java"), "utf8");
+const controller = fs.readFileSync(path.join(root, "../backend/src/main/java/com/mangastudio/backend/controller/PageVersionController.java"), "utf8");
+const seriesService = fs.readFileSync(path.join(root, "../backend/src/main/java/com/mangastudio/backend/service/impl/MangaSeriesServiceImpl.java"), "utf8");
 
 const requirements = [
   [canvas.includes("await loadCanvas(selectedPageId)"), "restore reloads the live canvas"],

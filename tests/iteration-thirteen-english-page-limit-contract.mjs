@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const backendRoot = path.resolve(root, "../SWP_BACKEND");
+const backendRoot = path.resolve(root, "../backend");
 
 function read(relativePath, base = root) {
   return fs.readFileSync(path.join(base, relativePath), "utf8");
