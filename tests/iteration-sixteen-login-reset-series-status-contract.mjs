@@ -8,6 +8,7 @@ const seriesPage = read("src/pages/SeriesPage.jsx");
 const chaptersPages = read("src/pages/ChaptersPagesPage.jsx");
 const canvasWorkspace = read("src/pages/CanvasWorkspacePage.jsx");
 const manuscripts = read("src/pages/ManuscriptsPage.jsx");
+const styles = read("src/styles.css");
 const client = read("src/api/client.js");
 const authController = read("../backend/src/main/java/com/mangastudio/backend/controller/AuthController.java");
 const authService = read("../backend/src/main/java/com/mangastudio/backend/service/impl/AuthServiceImpl.java");
@@ -54,6 +55,12 @@ assert.match(dashboard, /\{EDITABLE_SERIES_STATUSES\.has\(status\) \? \([\s\S]*E
   "Edit Status must remain visible for ONGOING and HIATUS series");
 assert.match(dashboard, /\{rejected \|\| cancelled \? \([\s\S]*Delete Series/,
   "A CANCELLED series must expose the existing permanent Delete Series action");
+assert.match(dashboard, /row-between dashboard-series-title-row[\s\S]*StatusBadge value=\{series\.status\}/,
+  "The dashboard status badge must use its responsive title row");
+assert.match(styles, /\.dashboard-series-title-row\s*\{[\s\S]*flex-wrap:\s*wrap/,
+  "Long dashboard statuses must wrap inside the series card instead of being clipped");
+assert.match(styles, /\.dashboard-series-card-main \.series-body\s*\{[\s\S]*min-width:\s*0[\s\S]*padding:/,
+  "The dashboard series body must shrink within narrow cards while keeping readable spacing");
 assert.match(dashboard, /api\.series\.status\(statusTarget\.id, nextSeriesStatus\)/);
 assert.match(dashboard, /confirm-edit-series-status-/);
 assert.match(seriesService, /case "ONGOING":[\s\S]*"COMPLETED"[\s\S]*"HIATUS"[\s\S]*"CANCELLED"/,

@@ -575,7 +575,10 @@ function DashboardSeriesCard({ series, busy = false, onDelete, onPublish, onEdit
       <button className="dashboard-series-card-main" type="button" onClick={() => navigate(`/chapters-pages?seriesId=${series.id}`)}>
         <div className="series-cover">{cover ? <img src={cover} alt={series.title || "Series cover"} /> : <span>{(series.title || "M").slice(0, 1).toUpperCase()}</span>}</div>
         <div className="series-body">
-          <div className="row-between"><strong>{series.title}</strong><StatusBadge value={series.status} /></div>
+          <div className="row-between dashboard-series-title-row">
+            <strong>{series.title}</strong>
+            <StatusBadge value={series.status} />
+          </div>
           <p>{series.summary || series.description || "No summary provided."}</p>
           <small>{series.genre || "Unknown genre"}</small>
         </div>
